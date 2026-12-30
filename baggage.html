@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baggage Time Monitoring - AMS PKU</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+    <link rel="icon" type="image/png" href="https://i.imgur.com/Lioli0P.png">
+    <link rel="apple-touch-icon" href="https://i.imgur.com/Lioli0P.png">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="header-weather.css">
+    <style>
+        body { font-family: "Roboto", sans-serif; background-color: #f4f7f6; overflow-x: hidden; }
+        .roboto { font-family: "Roboto", sans-serif; font-optical-sizing: auto; font-weight: 400; font-style: normal; font-variation-settings: "wdth" 100; }
+        .wrapper { display: flex; width: 100%; height: 100vh; overflow: hidden; position: relative; z-index: 1; }
+        .sidebar { min-width: 250px; max-width: 250px; background-color: #ffffff; border-right: 1px solid #eaeaea; display: flex; flex-direction: column; transition: all 0.3s ease; z-index: 1050; }
+        .sidebar.no-transition { transition: none !important; }
+        .sidebar.collapsed { min-width: 72px; max-width: 72px; }
+        .sidebar-brand { display: flex; align-items: center; gap: 12px; }
+        .brand-logo { width: 40px; height: 40px; min-width: 40px; border-radius: 11px; background: #fff; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 14px rgba(13, 110, 253, 0.28); cursor: pointer; flex-shrink: 0; }
+        .brand-logo img { width: 100%; height: 100%; object-fit: contain; padding: 3px; display: block; }
+        .sidebar.collapsed .sidebar-header { padding: 16px 8px; }
+        .sidebar.collapsed .sidebar-brand { justify-content: center; gap: 0; }
+        .sidebar.collapsed .brand-text { display: none; }
+        .sidebar.collapsed .nav-link { justify-content: center; padding: 12px 0; margin: 4px 10px; gap: 0; font-size: 0; }
+        .sidebar.collapsed .nav-link i { font-size: 1.25rem; }
+        .sidebar.collapsed .user-profile-box { margin: 0 10px 15px; padding: 10px 0; }
+        .sidebar.collapsed .user-profile-box .d-flex { justify-content: center; }
+        .sidebar.collapsed .user-profile-box .flex-grow-1 { display: none; }
+        .sidebar.collapsed .btn-outline-danger { font-size: 0; padding: 9px 0; width: 100%; }
+        .sidebar.collapsed .btn-outline-danger i { font-size: 1.15rem; margin: 0; }
+        .sidebar-overlay { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.5); z-index: 1040; transition: opacity 0.3s ease; }
+        .sidebar-header { padding: 25px 20px; border-bottom: 1px solid #f0f0f0; margin-bottom: 15px; }
+        .sidebar-header h5 { margin: 0; font-weight: 700; color: #2c3e50; font-size: 1.1rem; }
+        .sidebar-header small { color: #888; font-size: 0.75rem; letter-spacing: 0.5px; }
+        .user-profile-box { margin: 0 15px 15px; padding: 10px 12px; border: 1px solid #e9ecef; border-radius: 10px; background: #f8f9fa; }
+        .user-profile-box .name { font-size: 0.9rem; font-weight: 700; color: #2c3e50; line-height: 1.2; }
+        .user-profile-box .email { font-size: 0.75rem; color: #6c757d; }
+        .nav-link { color: #666; font-weight: 500; padding: 12px 20px; margin: 4px 15px; border-radius: 8px; transition: all 0.2s ease; display: flex; align-items: center; gap: 10px; }
+        .nav-link i { font-size: 1.25rem; }
+        .nav-link:hover, .nav-link.active { background-color: #e8f0fe; color: #0d6efd; }
+        .content { flex-grow: 1; padding: 20px 30px; overflow-y: auto; min-width: 0; }
+        .card { border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05); margin-bottom: 20px; background: #fff; }
+
+        /* ===== Animated Theme Badge Toggle ===== */
+        .theme-badge-toggle { position: relative; display: inline-flex; align-items: center; width: 132px; height: 40px; border-radius: 999px; padding: 4px; background: linear-gradient(135deg, #e2e8f0, #cbd5e1); box-shadow: inset 0 2px 6px rgba(0,0,0,0.08), 0 4px 12px rgba(0,0,0,0.08); cursor: pointer; user-select: none; transition: all 0.35s ease; }
+        .theme-badge-toggle .pill { position: absolute; top: 4px; left: 4px; width: 62px; height: 32px; border-radius: 999px; background: #ffffff; box-shadow: 0 3px 10px rgba(0,0,0,0.15); transition: transform 0.35s cubic-bezier(.4,0,.2,1), background 0.35s ease; z-index: 1; }
+        .theme-badge-toggle .option { position: relative; z-index: 2; width: 62px; text-align: center; font-size: 0.75rem; font-weight: 700; color: #475569; display: inline-flex; align-items: center; justify-content: center; gap: 4px; transition: color 0.3s ease, transform 0.25s ease; }
+        .theme-badge-toggle .option i { font-size: 0.8rem; }
+        .theme-badge-toggle .option.active { color: #0f172a; transform: scale(1.03); }
+        .theme-badge-toggle.dark { background: linear-gradient(135deg, #3d4f6a, #263347); }
+        .theme-badge-toggle.dark .pill { transform: translateX(62px); background: #3d4f6a; }
+        .theme-badge-toggle.dark .option { color: #cbd5e1; }
+        .theme-badge-toggle.dark .option.active { color: #f8fafc; }
+
+        /* ===== Notifikasi (Bell) ===== */
+        .notification-wrap { position: relative; }
+        .notification-bell { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 50%; background: #f1f5f9; color: #475569; font-size: 1.25rem; text-decoration: none; transition: all 0.2s ease; }
+        .notification-bell:hover { background: #e2e8f0; }
+        .badge-notification { position: absolute; top: -4px; right: -4px; background: #ef4444; color: #fff; font-size: 0.62rem; min-width: 18px; height: 18px; border-radius: 999px; display: flex; align-items: center; justify-content: center; padding: 0 4px; font-weight: 700; }
+        .notification-panel { position: absolute; top: calc(100% + 10px); right: 0; width: 330px; max-width: 88vw; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 14px 34px rgba(15, 23, 42, 0.18); z-index: 1080; display: none; overflow: hidden; }
+        .notification-panel.show { display: block; }
+        .notification-panel .notif-header { padding: 12px 16px; font-weight: 700; font-size: 0.9rem; border-bottom: 1px solid #eef1f5; display: flex; justify-content: space-between; align-items: center; }
+        .notification-list { max-height: 380px; overflow-y: auto; }
+        .notif-item { padding: 10px 16px; border-bottom: 1px solid #f1f5f9; }
+        .notif-item:last-child { border-bottom: none; }
+        .notif-item .notif-title { font-weight: 700; font-size: 0.85rem; color: #1e293b; }
+        .notif-item .notif-meta { font-size: 0.75rem; color: #6c757d; }
+        .notif-empty { padding: 24px; text-align: center; color: #94a3b8; font-size: 0.85rem; }
+        body.dark-theme .notification-bell { background: #3d4f6a; color: #cbd5e1; }
+        body.dark-theme .notification-panel { background: #263347; border-color: #3d4f6a; }
+        body.dark-theme .notification-panel .notif-header { border-color: #3d4f6a; }
+        body.dark-theme .notif-item { border-color: #3d4f6a; }
+        body.dark-theme .notif-item .notif-title { color: #f8fafc; }
+        body.dark-theme .notif-item .notif-meta { color: #9ca3af; }
+
+        @media (max-width: 768px) {
+            .notification-panel { position: fixed; top: 70px; left: 12px; right: 12px; width: auto; max-width: none; }
+            .notification-list { max-height: 62vh; }
+        }
+
+        body.dark-theme { background-color: #263347 !important; color: #f8fafc; }
+        body.dark-theme .sidebar,
+        body.dark-theme .card,
+        body.dark-theme .table-responsive,
+        body.dark-theme .modal-content,
+        body.dark-theme .user-profile-box,
+        body.dark-theme .info-panel { background-color: #2d3d55 !important; color: #f8fafc !important; border-color: #3d4f6a !important; }
+        body.dark-theme .sidebar-header h5,
+        body.dark-theme .fw-bold,
+        body.dark-theme h5,
+        body.dark-theme h6,
+        body.dark-theme .form-label { color: #f8fafc !important; }
+        body.dark-theme .nav-link { color: #cbd5e1 !important; }
+        body.dark-theme .nav-link i { color: #cbd5e1 !important; }
+        body.dark-theme .nav-link:hover,
+        body.dark-theme .nav-link.active { background-color: #3d4f6a !important; color: #93c5fd !important; }
+        body.dark-theme .btn-kembali { background-color: #263347 !important; color: #93c5fd !important; border-color: #3d4f6a !important; }
+        body.dark-theme .btn-kembali:hover { background-color: #3d4f6a !important; color: #f8fafc !important; }
+        body.dark-theme .table-spreadsheet th { background-color: #263347 !important; color: #cbd5e1 !important; border-color: #3d4f6a !important; }
+        body.dark-theme #apronTable tbody tr.flight-row:nth-child(odd) { background-color: #2d3d55 !important; }
+        body.dark-theme #apronTable tbody tr.flight-row:nth-child(even) { background-color: #34425c !important; }
+        body.dark-theme .form-control,
+        body.dark-theme .form-select,
+        body.dark-theme .input-group { background-color: #2d3d55 !important; color: #f8fafc !important; border-color: #3d4f6a !important; }
+        body.dark-theme .form-control::placeholder { color: #94a3b8 !important; }
+        body.dark-theme .table-spreadsheet .form-control,
+        body.dark-theme .table-spreadsheet .form-select { background-color: transparent !important; border-color: transparent !important; color: #e2e8f0 !important; box-shadow: none !important; }
+        body.dark-theme .table-spreadsheet .form-control:hover,
+        body.dark-theme .table-spreadsheet .form-select:hover { border-color: #475875 !important; background-color: rgba(38, 51, 71, 0.55) !important; }
+        body.dark-theme .table-spreadsheet .form-control:focus,
+        body.dark-theme .table-spreadsheet .form-select:focus { border-color: #60a5fa !important; background-color: #263347 !important; box-shadow: none !important; }
+
+        /* ===== Baggage Card Flight List ===== */
+        .flight-card { border: 1px solid #e2e8f0; border-radius: 14px; background: #fff; padding: 16px 18px; margin-bottom: 14px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04); transition: transform .15s ease, box-shadow .15s ease; }
+        .flight-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08); border-color: #b3d4fc; }
+        .flight-card .card-header-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .flight-card .flight-main { display: flex; align-items: baseline; gap: 8px; }
+        .flight-card .flight-cs { font-weight: 800; font-size: 1.15rem; color: #0d6efd; letter-spacing: .5px; }
+        .flight-card .flight-no { font-weight: 700; font-size: 1.25rem; color: #1e293b; letter-spacing: .5px; }
+        .flight-card .flight-meta { font-size: 0.82rem; color: #64748b; display: flex; gap: 16px; flex-wrap: wrap; }
+        .flight-card .flight-meta span { display: flex; align-items: center; gap: 4px; }
+        .flight-card .flight-meta i { font-size: 0.9rem; color: #94a3b8; }
+
+        .flight-card .petugas-group { border-top: 1px solid #eef1f6; padding-top: 10px; }
+        .flight-card .petugas-group .form-label { font-size: 0.72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #888; margin-bottom: 6px; display: block; }
+
+        .flight-card .btn-start-scan { width: 100%; padding: 10px 16px; font-weight: 800; border-radius: 10px; background: linear-gradient(135deg, #2563eb, #1d4ed8); border: none; color: #fff; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28); }
+        .flight-card .btn-start-scan:hover { filter: brightness(1.08); }
+        .flight-card .btn-start-scan:disabled { opacity: 0.6; cursor: not-allowed; background: linear-gradient(135deg, #cbd5e1, #94a3b8); }
+        .flight-card .btn-start-scan i { font-size: 0.95rem; }
+
+        .flight-card.empty { justify-content: center; align-items: center; text-align: center; color: #94a3b8; font-size: 0.9rem; }
+
+        /* ===== Baggage Monitoring Scan View ===== */
+        .scan-input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1.05rem; letter-spacing: .5px; text-transform: uppercase; }
+        .scan-flash { animation: scanFlash 0.6s ease; }
+        @keyframes scanFlash { 0%, 70% { background: #d1fae5 !important; } 100% { background: transparent; } }
+        .stat-tile { border-radius: 14px; padding: 16px; background: #f8fafc; border: 1px solid #eef1f6; }
+        body.dark-theme .stat-tile { background: #263347; border-color: #3d4f6a; }
+        .stat-tile .label { font-size: 0.7rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #888; }
+        body.dark-theme .stat-tile .label { color: #9ca3af; }
+        .stat-tile .value { font-size: 1.5rem; font-weight: 800; color: #1e293b; line-height: 1.15; }
+        body.dark-theme .stat-tile .value { color: #f8fafc; }
+        .stat-tile .sub { font-size: 0.72rem; color: #64748b; font-weight: 600; }
+        body.dark-theme .stat-tile .sub { color: #9ca3af; }
+        .badge-first { background: #dcfce7; color: #166534; }
+        body.dark-theme .badge-first { background: #14532d; color: #bbf7d0; }
+        .badge-last { background: #fee2e2; color: #991b1b; }
+        body.dark-theme .badge-last { background: #7f1d1d; color: #fecaca; }
+        .scan-log-item { border-left: 4px solid #2563eb; }
+        .scan-log-item.first { border-left-color: #16a34a; }
+        .scan-log-item.last { border-left-color: #dc2645; }
+        .scan-log-item.lost { border-left-color: #dc2626; background: #fef2f2 !important; }
+        .scan-log-item.late { border-left-color: #f59e0b; background: #fffbeb !important; }
+        .pulse-dot { width: 10px; height: 10px; border-radius: 50%; background: #16a34a; display: inline-block; animation: pulseDot 1.4s infinite; }
+        @keyframes pulseDot { 0% { box-shadow: 0 0 0 0 rgba(22,163,74,.5); } 70% { box-shadow: 0 0 0 8px rgba(22,163,74,0); } 100% { box-shadow: 0 0 0 0 rgba(22,163,74,0); } }
+        .pulse-dot.idle { background: #94a3b8; animation: none; }
+        .readonly-blocked { pointer-events: none !important; user-select: none; }
+
+        /* ===== Late / Lost / Complete Baggage Buttons ===== */
+        .btn-late-baggage { background: linear-gradient(135deg, #f59e0b, #d97706); border: none; color: #fff; }
+        .btn-late-baggage:hover { filter: brightness(1.08); }
+        .btn-lost-baggage { background: linear-gradient(135deg, #dc2626, #b91c1c); border: none; color: #fff; }
+        .btn-lost-baggage:hover { filter: brightness(1.08); }
+        .btn-complete-baggage { background: linear-gradient(135deg, #16a34a, #15803d); border: none; color: #fff; }
+        .btn-complete-baggage:hover { filter: brightness(1.08); }
+        .badge-late { background: #f59e0b; color: #fff; }
+        body.dark-theme .badge-late { background: #d97706; color: #fff; }
+        .badge-lost { background: #dc2626; color: #fff; }
+        body.dark-theme .badge-lost { background: #b91c1c; color: #fff; }
+        .badge-complete { background: #16a34a; color: #fff; }
+        body.dark-theme .badge-complete { background: #15803d; color: #fff; }
+        .scan-card-complete { border-color: #16a34a !important; background: #f0fdf4 !important; }
+        body.dark-theme .scan-card-complete { background: #14532d !important; border-color: #16a34a !important; }
+
+        /* Bottom navigation untuk mobile */
+        .bottom-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 1030; background: #fff; border-top: 1px solid #eaeaea; box-shadow: 0 -2px 12px rgba(0,0,0,0.08); }
+        .bottom-nav-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px calc(8px + env(safe-area-inset-bottom)); font-size: 0.62rem; font-weight: 600; color: #8a94a6; text-decoration: none; transition: color 0.2s ease; }
+        .bottom-nav-item i { font-size: 1.35rem; line-height: 1; }
+        .bottom-nav-item.active { color: #0d6efd; }
+        body.dark-theme .bottom-nav { background: #263347; border-color: #3d4f6a; }
+        body.dark-theme .bottom-nav-item { color: #9ca3af; }
+        body.dark-theme .bottom-nav-item.active { color: #93c5fd; }
+        @media (max-width: 768px) {
+            .bottom-nav { display: flex; }
+            .content { padding-bottom: 76px; }
+        }
+        @media (max-width: 768px) {
+            .sidebar { position: fixed; left: -250px; height: 100vh; }
+            .sidebar.show { left: 0; box-shadow: 2px 0 15px rgba(0,0,0,0.2); }
+            .sidebar-overlay.show { display: block; }
+            .content { padding: 15px; }
+        }
+
+        /* ===== Background Layer ===== */
+        .bg-back-layer { position: fixed; inset: 0; z-index: 0; background-image: url('https://i.imgur.com/lfAJoRh.jpeg'); background-size: cover; background-position: center center; background-repeat: no-repeat; background-attachment: fixed; pointer-events: none; }
+        .bg-back-layer::after { content: ''; position: absolute; inset: 0; background: rgba(244, 247, 246, 0.72); }
+        body.dark-theme .bg-back-layer::after { background: rgba(38, 51, 71, 0.78); }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased">
+<div class="bg-back-layer" aria-hidden="true"></div>
+
+<div class="wrapper">
+    <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+    <nav class="sidebar shadow-sm" id="sidebar">
+        <div class="sidebar-header"><div class="sidebar-brand"><div class="brand-logo" onclick="toggleSidebar()" title="Buka Menu"><img src="https://i.imgur.com/Lioli0P.png" alt="AMC PKU"></div><div class="brand-text"><h5>AMC PKU</h5><small>Sultan Syarif Kasim II</small></div></div></div>
+        <div class="nav flex-column">
+            <a href="dashboard.html" class="nav-link" onclick="closeSidebarMobile()"><i class="bi bi-pie-chart-fill"></i> Dashboard</a>
+            <a href="ams.html" class="nav-link" onclick="closeSidebarMobile()"><i class="bi bi-grid-1x2"></i> Apron Management</a>
+            <a href="database.html" class="nav-link" onclick="closeSidebarMobile()"><i class="bi bi-database"></i> Data Master</a>
+            <a href="parking.html" class="nav-link" onclick="closeSidebarMobile()"><i class="bi bi-p-circle-fill"></i> Parking Stand</a>
+            <a href="baggage.html" class="nav-link active"><i class="bi bi-tag-fill"></i> Baggage Monitoring</a>
+            <a href="traffic.html" class="nav-link" onclick="closeSidebarMobile()"><i class="bi bi-graph-up-arrow"></i> Traffic Monitoring</a>
+            <a href="download.html" class="nav-link" onclick="closeSidebarMobile()"><i class="bi bi-cloud-arrow-down-fill"></i> Download Center</a>
+        </div>
+        <div class="user-profile-box">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi bi-person-circle fs-4 text-primary"></i>
+                <div class="flex-grow-1 overflow-hidden">
+                    <div id="profileName" class="name text-truncate">User</div>
+                    <div id="profileEmail" class="email text-truncate">-</div>
+                </div>
+            </div>
+        </div>
+        <div class="mt-auto mb-4 px-3"><button class="btn btn-outline-danger w-100 fw-bold" onclick="logout()"><i class="bi bi-box-arrow-right me-2"></i>Logout</button></div>
+    </nav>
+
+    <div class="content flex-1 min-w-0 p-4 md:p-6 lg:p-8">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 pb-2 border-bottom gap-3">
+            <div class="d-flex align-items-center gap-2">
+                <h5 class="fw-bold text-dark m-0 d-none d-sm-block">Sultan Syarif Kasim II</h5>
+                <h6 class="fw-bold text-dark m-0 d-block d-sm-none">Baggage Monitoring</h6>
+            </div>
+            <div class="d-flex justify-content-md-end align-items-center gap-2 flex-wrap" style="position: relative;">
+                <div class="ams-header-flex" style="margin-right:auto;">
+                    <div class="ams-header-weather" data-ams-header-weather></div>
+                </div>
+                <div class="notification-wrap">
+                    <a href="#" class="notification-bell" onclick="toggleNotifications(event)" title="Notifikasi Request">
+                        <i class="bi bi-bell-fill"></i>
+                        <span class="badge-notification" id="notifBadge" style="display:none;">0</span>
+                    </a>
+                    <div class="notification-panel" id="notifPanel">
+                        <div class="notif-header">
+                            <span><i class="bi bi-bell-fill me-1"></i>Notifikasi Request</span>
+                            <div class="d-flex align-items-center gap-1">
+                                <button type="button" class="btn btn-sm btn-outline-secondary border-0" onclick="clearNotifications()" title="Tandai semua dibaca"><i class="bi bi-check2-all"></i></button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary border-0" onclick="document.getElementById('notifPanel').classList.remove('show')" title="Tutup"><i class="bi bi-x-lg"></i></button>
+                            </div>
+                        </div>
+                        <div class="notification-list" id="notifList"></div>
+                    </div>
+                </div>
+                <div id="themeBadgeToggle" class="theme-badge-toggle" onclick="toggleThemeBadge()" title="Ganti tema">
+                    <span class="pill"></span>
+                    <span id="themeOptLight" class="option active"><i class="bi bi-sun-fill"></i> Light</span>
+                    <span id="themeOptDark" class="option"><i class="bi bi-moon-stars-fill"></i> Dark</span>
+                </div>
+                <span class="badge bg-primary fs-6 fw-normal shadow-sm"><i class="bi bi-tag-fill me-1"></i> Baggage Scan</span>
+            </div>
+        </div>
+
+        <!-- VIEW 1: Flight Cards (daily_flights leg A, REGULER/EXTRA, block_time terisi) -->
+        <div id="flightListView">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold text-secondary m-0"><i class="bi bi-airplane-fill me-2"></i>Daftar Penerbangan Baggage</h6>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-light text-dark border">Pilih tanggal:</span>
+                    <input type="date" id="bgFilterDate" class="form-control form-control-sm" value="" onchange="loadFlightCards()">
+                </div>
+            </div>
+            <div class="row g-3" id="flightCardsContainer"></div>
+            <div id="flightListEmpty" class="text-center text-muted py-5 d-none">
+                <i class="bi bi-inbox fs-3 mb-2 d-block opacity-50"></i>
+                <div>Tidak ada penerbangan Leg A (Reguler/Extra) dengan block time terisi pada tanggal ini.</div>
+            </div>
+        </div>
+
+        <!-- VIEW 2: Scan Session per flight -->
+        <div id="scanView" class="d-none">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <button class="btn btn-light border fw-bold text-secondary shadow-sm btn-kembali" onclick="showFlightList()"><i class="bi bi-arrow-left me-1"></i> Kembali</button>
+                <span class="badge bg-primary fs-6 shadow-sm" id="scanHeaderBadge"></span>
+            </div>
+
+            <div id="baggageReadonlyOverlay" class="readonly-overlay" aria-hidden="true">
+                <span class="readonly-badge"><i class="bi bi-eye-fill"></i> View Only - Akun ini tidak dapat mengubah data</span>
+            </div>
+
+            <div class="card p-3 border-top border-success border-3 shadow-sm">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="fw-bold text-secondary m-0"><i class="bi bi-mouse-pointer-fill me-2"></i>Data Penerbangan</h6>
+                    <span class="badge rounded-pill" id="sessionStatusBadge" style="background:#e2e8f0;color:#475569;">Tidak Aktif</span>
+                </div>
+                <div id="scanFlightDetail" class="small text-muted">Pilih penerbangan untuk memulai.</div>
+            </div>
+
+            <div class="card p-3 border-top border-warning border-3 shadow-sm mt-3">
+                <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+                    <h6 class="fw-bold text-secondary m-0"><i class="bi bi-upc-scan me-2"></i>Scan Barcode Baggage Tag</h6>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="pulse-dot idle" id="scanPulse"></span>
+                        <span class="small fw-bold text-muted" id="scanSessionText">Sesi tidak aktif</span>
+                    </div>
+                </div>
+                <div class="input-group input-group-lg">
+                    <input type="text" id="scanInput" class="form-control scan-input" placeholder="Pindai / ketik barcode baggage tag lalu Enter..." autocomplete="off" disabled>
+                    <button class="btn btn-primary fw-bold" id="btnScanSubmit" onclick="submitScan()" disabled><i class="bi bi-camera-fill me-1"></i>Scan</button>
+                </div>
+                <div id="cameraContainer" class="mt-3" style="max-width:480px; display:none; border:1px solid #e2e8f0; border-radius:12px; padding:8px; background:#fff;"></div>
+                <div class="form-text">
+                    Scan pertama = <span class="badge badge-first">First Baggage</span> &bull; Scan terakhir setelah selesai = <span class="badge badge-last">Last Baggage</span> &bull; Barcode duplikat dibuang.
+                </div>
+                <div id="scanFeedback" class="mt-2 small fw-bold" style="min-height:1.2em;"></div>
+            </div>
+
+            <div class="row g-3 mt-3" id="scanStatTiles">
+                <div class="col-6 col-md-4 col-xl-2"><div class="stat-tile text-center"><div class="label">First Baggage</div><div class="value" id="statFirst" style="font-size:1.1rem;">-</div><div class="sub" id="statFirstSub">Belum ada scan</div></div></div>
+                <div class="col-6 col-md-4 col-xl-2"><div class="stat-tile text-center"><div class="label">Last Baggage</div><div class="value" id="statLast" style="font-size:1.1rem;">-</div><div class="sub" id="statLastSub">Belum ada scan</div></div></div>
+                <div class="col-6 col-md-4 col-xl-2"><div class="stat-tile text-center"><div class="label">Total Scan</div><div class="value" id="statCount">0</div><div class="sub" id="statCountSub">Uniq baggage</div></div></div>
+                <div class="col-6 col-md-4 col-xl-2"><div class="stat-tile text-center"><div class="label">Aktivitas Terakhir</div><div class="value" id="statLastActivity" style="font-size:1rem;">-</div><div class="sub" id="statLastActivitySub">Belum ada aktivitas</div></div></div>
+                <div class="col-6 col-md-4 col-xl-2"><div class="stat-tile text-center"><div class="label">Petugas</div><div class="value" id="statPetugas" style="font-size:1rem;">-</div><div class="sub" id="statPetugasSub">-</div></div></div>
+                <div class="col-6 col-md-4 col-xl-2"><div class="stat-tile text-center"><div class="label">Sesi</div><div class="value" id="statSession" style="font-size:1rem;">-</div><div class="sub" id="statSessionSub">Tidak aktif</div></div></div>
+            </div>
+
+            <div class="card p-3 mt-3 shadow-sm">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+                    <h6 class="fw-bold text-secondary m-0"><i class="bi bi-receipt me-2"></i>Log Scan Terbaru</h6>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-sm btn-outline-secondary fw-bold" onclick="refreshScanLog()"><i class="bi bi-arrow-clockwise me-1"></i>Refresh</button>
+                        <button class="btn btn-sm btn-outline-primary fw-bold" id="btnDataComplete" onclick="completeFlight()"><i class="bi bi-check2-square-fill me-1"></i>Data Complete</button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover text-center align-middle mb-0" style="font-size:.8rem;">
+                        <thead>
+                            <tr>
+                                <th style="width:60px;">No</th>
+                                <th>Barcode Tag</th>
+                                <th style="width:120px;">Waktu Scan</th>
+                                <th style="width:110px;">Petugas</th>
+                                <th style="width:110px;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="scanLogBody">
+                            <tr><td colspan="5" class="text-center text-muted py-4">Mulai sesi scan untuk melihat log.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Laporan final -->
+        <div class="card p-3 border-top border-success border-3 shadow-sm mt-3 d-none" id="finalReportCard">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
+                <h6 class="fw-bold text-success m-0"><i class="bi bi-file-earmark-bar-fill me-2"></i>Data Final Penerbangan</h6>
+                <button class="btn btn-sm btn-outline-secondary fw-bold" onclick="hideFinalReport()"><i class="bi bi-x-lg me-1"></i>Tutup</button>
+            </div>
+            <div class="row g-2" id="finalReportBody"></div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode"></script>
+<script>
+    const supabaseUrl = 'https://hnlnkhbwbidthnupzhbp.supabase.co';
+    const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhubG5raGJ3YmlkdGhudXB6aGJwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc1NDE5NjYsImV4cCI6MjA5MzExNzk2Nn0.NZkxKilb-CwTx3ffmzc8_sVOaSgeulJAihJUxaoRTXI';
+    let sbClient = window.supabase ? window.supabase.createClient(supabaseUrl, supabaseKey) : null;
+
+    const REQ_TABLE = 'parking_requests';
+    const REQ_LAST_READ_KEY = 'ams_req_last_read';
+    let requestsCache = [];
+    let notifChannel = null;
+
+    let currentDate = new Date();
+    const restrictedEmails = ['ssk2@amcpku.com'];
+    let isRestrictedUser = false;
+
+    // State sesi scan
+    let sessionFlight = null;
+    let sessionScanIds = new Set();
+    let isScanning = false;
+    let qrScanner = null;
+    let flightCompleted = false;
+    let lateMode = false;
+    let lostMode = false;
+    let scanSeqCounter = 0;
+
+    const LS_FLIGHT = 'ams_scan_flight';
+    const LS_PETUGAS = 'ams_scan_petugas';
+
+    // Cache petugas per flight (untuk pre-fill di kartu)
+    let baggagePetugasCache = new Map();
+
+    async function loadBaggagePetugas(dateStr) {
+        if (!sbClient) return;
+        try {
+            const { data, error } = await sbClient.from('baggage_petugas')
+                .select('flight_id, petugas')
+                .eq('flight_date', dateStr);
+            if (error) return;
+            baggagePetugasCache = new Map((data || []).map(r => [r.flight_id, r.petugas]));
+        } catch (_) {}
+    }
+    function getSavedPetugas(flightId) {
+        // Prioritaskan Supabase cache, lalu localStorage
+        if (baggagePetugasCache.has(flightId)) return baggagePetugasCache.get(flightId);
+        try { return localStorage.getItem(`ams_petugas_${flightId}`) || ''; } catch (_) { return ''; }
+    }
+    async function savePetugas(flightId, petugasNama, flightDate) {
+        petugasNama = petugasNama.trim();
+        if (!petugasNama) return;
+        try { localStorage.setItem(`ams_petugas_${flightId}`, petugasNama); } catch (_) {}
+        baggagePetugasCache.set(flightId, petugasNama);
+        if (!sbClient) return;
+        try {
+            await sbClient.from('baggage_petugas').upsert({
+                flight_id: flightId,
+                flight_date: flightDate || currentDateStr(),
+                petugas: petugasNama,
+                updated_at: nowStamp()
+            }, { onConflict: 'flight_id' });
+        } catch (_) {}
+    }
+
+    function saveScanSession() {
+        if (!sessionFlight) return;
+        try {
+            localStorage.setItem(LS_FLIGHT, JSON.stringify(sessionFlight));
+        } catch (_) {}
+    }
+    async function restoreScanSession() {
+        try {
+            const raw = localStorage.getItem(LS_FLIGHT);
+            const petugas = localStorage.getItem(LS_PETUGAS);
+            if (!raw || !petugas) return;
+            sessionFlight = JSON.parse(raw);
+            isScanning = true;
+            scanSeqCounter = 0;
+            // Ambil jumlah scan yang sudah ada untuk melanjutkan seq
+            try {
+                const { data: existing } = await sbClient.from('baggage_scans').select('seq').eq('flight_id', sessionFlight.id).order('seq', { ascending: false }).limit(1);
+                if (existing && existing.length > 0) scanSeqCounter = existing[0].seq || 0;
+            } catch (_) {}
+            document.getElementById('scanView').classList.remove('d-none');
+            document.getElementById('scanHeaderBadge').textContent = `${sessionFlight.callsign || ''}${sessionFlight.flight_number || ''}`;
+            document.getElementById('scanFlightDetail').innerHTML = `
+                <div><span class="badge bg-primary">${escapeHtml(sessionFlight.callsign || '')} ${escapeHtml(sessionFlight.flight_number || '')}</span></div>
+                <div class="mt-1">Rute: <strong>${escapeHtml(sessionFlight.rute || '-')}</strong> &bull; Reg: <strong>${escapeHtml(sessionFlight.reg || '-')}</strong> &bull; Tipe: ${escapeHtml(sessionFlight.tipe_ac || '-')}</div>
+                <div>Petugas: ${escapeHtml(petugas)} &bull; Tanggal: ${escapeHtml(sessionFlight.date || '-')}</div>
+            `;
+            const scanInput = document.getElementById('scanInput');
+            const submitBtn = document.getElementById('btnScanSubmit');
+            const statusBadge = document.getElementById('sessionStatusBadge');
+            const sessionText = document.getElementById('scanSessionText');
+            const pulse = document.getElementById('scanPulse');
+            if (scanInput) { scanInput.disabled = false; scanInput.value = ''; scanInput.focus(); }
+            if (submitBtn) submitBtn.disabled = false;
+            if (statusBadge) { statusBadge.textContent = 'Aktif'; statusBadge.style.background = '#dcfce7'; statusBadge.style.color = '#166534'; }
+            if (sessionText) sessionText.textContent = `Sesi aktif: ${sessionFlight.callsign || ''}${sessionFlight.flight_number || ''}`;
+            if (pulse) pulse.className = 'pulse-dot';
+            document.getElementById('statSession').textContent = `${sessionFlight.callsign || ''}${sessionFlight.flight_number || ''}`;
+            document.getElementById('statSessionSub').textContent = 'Aktif';
+            document.getElementById('statPetugas').textContent = petugas;
+            document.getElementById('statPetugasSub').textContent = sessionFlight.date || '-';
+            startCamera();
+            refreshStatsAndLog();
+        } catch (_) {}
+    }
+
+    const nowStamp = () => new Date().toISOString();
+    const fmtTime = (iso) => {
+        if (!iso) return '-';
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return '-';
+        return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    };
+    const fmtDateTime = (iso) => {
+        if (!iso) return '-';
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return '-';
+        return d.toLocaleString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    };
+    function escapeHtml(s) {
+        return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    // ===== NOTIFIKASI =====
+    function reqTs(r) { const t = new Date(r.requested_at).getTime(); return Number.isFinite(t) ? t : 0; }
+    function lastReadTs() { const v = parseInt(localStorage.getItem(REQ_LAST_READ_KEY) || '0', 10); return Number.isFinite(v) ? v : 0; }
+    function setLastReadTs(ts) { localStorage.setItem(REQ_LAST_READ_KEY, String(ts)); }
+    function unreadCount() { const lr = lastReadTs(); return requestsCache.filter(r => reqTs(r) > lr).length; }
+    async function loadRequests() {
+        if (!sbClient) return;
+        try {
+            const { data, error } = await sbClient.from(REQ_TABLE).select('*').order('requested_at', { ascending: false }).limit(200);
+            if (error) return;
+            requestsCache = data || [];
+            updateNotifBadge();
+        } catch (_) {}
+    }
+    function updateNotifBadge() {
+        const badge = document.getElementById('notifBadge');
+        if (!badge) return;
+        const n = unreadCount();
+        badge.textContent = n;
+        badge.style.display = n > 0 ? 'flex' : 'none';
+    }
+    function toggleNotifications(e) {
+        if (e) e.preventDefault();
+        const panel = document.getElementById('notifPanel');
+        if (!panel) return;
+        const willOpen = !panel.classList.contains('show');
+        panel.classList.toggle('show', willOpen);
+        if (willOpen) {
+            renderNotifications();
+            if (requestsCache.length > 0) setLastReadTs(Math.max(...requestsCache.map(reqTs)));
+            updateNotifBadge();
+        }
+    }
+    function renderNotifications() {
+        const listEl = document.getElementById('notifList');
+        if (!listEl) return;
+        if (requestsCache.length === 0) {
+            listEl.innerHTML = '<div class="notif-empty"><i class="bi bi-inbox d-block fs-3 mb-1"></i>Belum ada notifikasi.</div>';
+            return;
+        }
+        listEl.innerHTML = requestsCache.map(r => `
+            <div class="notif-item">
+                <div class="notif-title"><i class="bi bi-airplane-fill me-1 text-primary"></i>${escapeHtml(r.flight_number || '-')}</div>
+                <div class="notif-meta">Reg: ${escapeHtml(r.reg || '-')} &bull; ETA: ${escapeHtml(r.eta)} &bull; ${escapeHtml(r.date)}</div>
+                <div class="notif-meta">Oleh: ${escapeHtml(r.requested_by || '-')}</div>
+            </div>
+        `).join('');
+    }
+    function clearNotifications() {
+        if (requestsCache.length > 0) setLastReadTs(Math.max(...requestsCache.map(reqTs)));
+        updateNotifBadge();
+    }
+    function startNotifRealtime() {
+        if (!sbClient) return;
+        try { if (notifChannel) sbClient.removeChannel(notifChannel); } catch (_) {}
+        notifChannel = sbClient.channel('baggage-requests-live')
+            .on('postgres_changes', { event: '*', schema: 'public', table: REQ_TABLE }, () => loadRequests())
+            .subscribe();
+    }
+    window.addEventListener('storage', (e) => { if (e.key === REQ_LAST_READ_KEY) updateNotifBadge(); });
+    document.addEventListener('click', (e) => {
+        const panel = document.getElementById('notifPanel');
+        const wrap = document.querySelector('.notification-wrap');
+        if (panel && panel.classList.contains('show') && wrap && !wrap.contains(e.target)) {
+            panel.classList.remove('show');
+        }
+    });
+
+    // ===== PROFIL / THEME / SIDEBAR =====
+    function applySidebarState() { if (window.innerWidth <= 768) return; const s = document.getElementById('sidebar'); if (!s) return; if (localStorage.getItem('ams_sidebar_collapsed') === '1') { s.classList.add('no-transition'); s.classList.add('collapsed'); void s.offsetWidth; s.classList.remove('no-transition'); } }
+    function toggleSidebar() { const s = document.getElementById('sidebar'); const o = document.getElementById('sidebarOverlay'); if (window.innerWidth <= 768) { s.classList.toggle('show'); o.classList.toggle('show'); } else { s.classList.toggle('collapsed'); localStorage.setItem('ams_sidebar_collapsed', s.classList.contains('collapsed') ? '1' : '0'); } }
+    function closeSidebarMobile() { if (window.innerWidth <= 768) { document.getElementById('sidebar').classList.remove('show'); document.getElementById('sidebarOverlay').classList.remove('show'); } }
+
+    function applyTheme(theme) {
+        const body = document.body;
+        const toggle = document.getElementById('themeBadgeToggle');
+        const optLight = document.getElementById('themeOptLight');
+        const optDark = document.getElementById('themeOptDark');
+        if (!toggle || !optLight || !optDark) return;
+        const isDark = theme === 'dark';
+        body.classList.toggle('dark-theme', isDark);
+        toggle.classList.toggle('dark', isDark);
+        optLight.classList.toggle('active', !isDark);
+        optDark.classList.toggle('active', isDark);
+        localStorage.setItem('ams_theme', isDark ? 'dark' : 'light');
+    }
+    function toggleThemeBadge() {
+        const isDark = document.body.classList.contains('dark-theme');
+        applyTheme(isDark ? 'light' : 'dark');
+    }
+
+    async function initUserProfile() {
+        if (!sbClient) return;
+        try {
+            const { data: { session } } = await sbClient.auth.getSession();
+            if (!session) { window.location.replace('index.html'); return; }
+            const user = session.user || {};
+            const storedName = localStorage.getItem('ams_user_name') || '';
+            const storedEmail = localStorage.getItem('ams_user_email') || '';
+            const metadataName = user?.user_metadata?.full_name || user?.user_metadata?.name || '';
+            const finalName = (metadataName && metadataName.trim()) || storedName || (user.email ? user.email.split('@')[0] : 'User');
+            const finalEmail = user.email || storedEmail || '-';
+            isRestrictedUser = restrictedEmails.includes((finalEmail || '').toLowerCase());
+            localStorage.setItem('ams_user_name', finalName);
+            localStorage.setItem('ams_user_email', finalEmail);
+            localStorage.setItem('ams_user_id', user.id || '');
+            document.getElementById('profileName').textContent = finalName;
+            document.getElementById('profileEmail').textContent = finalEmail;
+            applyBaggageReadonlyMode();
+        } catch (err) {
+            if (err?.code === 'refresh_token_not_found' || /Refresh Token/i.test(err?.message || '')) {
+                try { await sbClient.auth.signOut({ scope: 'local' }); } catch (_) {}
+                localStorage.removeItem('ams_user_name');
+                localStorage.removeItem('ams_user_email');
+                localStorage.removeItem('ams_user_id');
+                window.location.replace('index.html');
+                return;
+            }
+            console.error('Gagal inisialisasi profil:', err);
+            window.location.replace('index.html');
+        }
+    }
+    function applyBaggageReadonlyMode() {
+        const overlay = document.getElementById('baggageReadonlyOverlay');
+        if (!overlay) return;
+        if (isRestrictedUser) {
+            overlay.style.display = 'block';
+        } else {
+            overlay.style.display = 'none';
+        }
+    }
+    async function logout() {
+        if (!sbClient) return;
+        try {
+            const { error } = await sbClient.auth.signOut();
+            if (error) throw error;
+            localStorage.removeItem('ams_user_name');
+            localStorage.removeItem('ams_user_email');
+            localStorage.removeItem('ams_user_id');
+            window.location.replace('index.html');
+        } catch (err) {
+            alert('Gagal logout: ' + err.message);
+        }
+    }
+
+    // ===== FLIGHT CARDS (Leg A, Reguler/Extra, block_time terisi) =====
+    function currentDateStr() {
+        const d = new Date();
+        return d.toLocaleDateString('en-CA', { timeZone: 'Asia/Jakarta' });
+    }
+
+    async function loadFlightCards() {
+        const dateStr = document.getElementById('bgFilterDate').value || currentDateStr();
+        const container = document.getElementById('flightCardsContainer');
+        const emptyEl = document.getElementById('flightListEmpty');
+        container.innerHTML = '';
+        emptyEl.classList.add('d-none');
+        if (!sbClient || !dateStr) return;
+        try {
+            await loadBaggagePetugas(dateStr);
+            const { data: flights, error } = await sbClient.from('daily_flights')
+                .select('id,date,callsign,flight_number,rute,jadwal,reg,tipe_ac,dom_intl,leg,status,fl_type,block_time')
+                .eq('date', dateStr)
+                .eq('leg', 'A')
+                .in('fl_type', ['REGULER', 'EXTRA'])
+                .order('jadwal', { ascending: true });
+            if (error) throw error;
+            const list = (flights || []).filter(f => String(f.status || '').toUpperCase() !== 'NO OPS' && String(f.block_time || '').trim() !== '');
+            if (list.length === 0) {
+                emptyEl.classList.remove('d-none');
+                return;
+            }
+            list.forEach(f => {
+                const card = document.createElement('div');
+                card.className = 'col-12 col-md-6 col-lg-4';
+                card.innerHTML = `
+                    <div class="flight-card">
+                        <div class="card-header-row">
+                            <span class="badge bg-light text-dark border">${escapeHtml(f.fl_type || '')}</span>
+                            <span class="badge bg-success text-white">${escapeHtml(f.leg || '')}</span>
+                        </div>
+                        <div class="flight-main">
+                            <span class="flight-cs">${escapeHtml(f.callsign || '')}</span>
+                            <span class="flight-no">${escapeHtml(f.flight_number || '')}</span>
+                        </div>
+                        <div class="flight-meta">
+                            <span><i class="bi bi-geo-alt-fill"></i> ${escapeHtml(f.rute || '-')}</span>
+                            <span><i class="bi bi-airplane"></i> ${escapeHtml(f.reg || '-')}</span>
+                            <span><i class="bi bi-clock"></i> ${escapeHtml(f.jadwal || '--:--')}</span>
+                        </div>
+                        <div class="petugas-group">
+                            <label class="form-label">Petugas</label>
+                            <input type="text" class="form-control form-control-sm text-uppercase" id="petugas-${f.id}" placeholder="Nama Petugas" autocomplete="off" value="${escapeHtml(getSavedPetugas(f.id))}" oninput="savePetugas('${escapeHtml(f.id)}', this.value, '${escapeHtml(dateStr)}')">
+                        </div>
+                        <button class="btn btn-start-scan" id="btnMulaiScan-${f.id}" onclick="startFlightScan('${escapeHtml(f.id)}', '${escapeHtml(f.callsign || '')}', '${escapeHtml(f.flight_number || '')}')">
+                            <i class="bi bi-play-circle-fill me-1"></i> Mulai Scan
+                        </button>
+                        <div class="d-flex gap-2 mt-2 d-none" id="postCompleteBtns-${f.id}">
+                            <button class="btn btn-sm btn-late-baggage fw-bold flex-fill" onclick="cardLateBaggage('${escapeHtml(f.id)}')"><i class="bi bi-clock-fill me-1"></i>Late</button>
+                            <button class="btn btn-sm btn-lost-baggage fw-bold flex-fill" onclick="cardLostBaggage('${escapeHtml(f.id)}')"><i class="bi bi-exclamation-triangle me-1"></i>Lost</button>
+                            <button class="btn btn-sm btn-complete-baggage fw-bold flex-fill" onclick="cardCompleteBaggage('${escapeHtml(f.id)}')"><i class="bi bi-check-circle-fill me-1"></i>Complete</button>
+                        </div>
+                        <div class="d-none text-center mt-2" id="completeBadge-${f.id}"><span class="badge badge-complete fw-bold"><i class="bi bi-check-circle-fill me-1"></i>Complete</span></div>
+                    </div>
+                `;
+                container.appendChild(card);
+                // Cek status post-complete / complete untuk menampilkan tombol yang sesuai
+                try {
+                    if (localStorage.getItem(`ams_complete_${f.id}`) === '1') {
+                        document.getElementById(`btnMulaiScan-${f.id}`).classList.add('d-none');
+                        document.getElementById(`postCompleteBtns-${f.id}`).classList.add('d-none');
+                        document.getElementById(`completeBadge-${f.id}`).classList.remove('d-none');
+                    } else if (localStorage.getItem(`ams_postcomplete_${f.id}`) === '1') {
+                        document.getElementById(`btnMulaiScan-${f.id}`).classList.add('d-none');
+                        document.getElementById(`postCompleteBtns-${f.id}`).classList.remove('d-none');
+                        document.getElementById(`completeBadge-${f.id}`).classList.add('d-none');
+                    }
+                } catch (_) {}
+            });
+        } catch (err) {
+            console.error('Gagal memuat penerbangan:', err);
+            container.innerHTML = `<div class="col-12"><span class="text-danger">Gagal memuat penerbangan: ${escapeHtml(err.message)}</span></div>`;
+        }
+    }
+
+    // ===== SCAN SESSION =====
+    function showFlightList() {
+        document.getElementById('scanView').classList.add('d-none');
+        document.getElementById('flightListView').classList.remove('d-none');
+        stopCamera();
+        resetScanUI();
+        localStorage.removeItem(LS_FLIGHT);
+        // Sembunyikan tombol post-complete saat kembali ke daftar
+        document.getElementById('btnDataComplete').classList.add('d-none');
+        document.getElementById('btnLateBaggage')?.classList.add('d-none');
+        document.getElementById('btnLostBaggage')?.classList.add('d-none');
+        document.getElementById('btnCompleteBaggage')?.classList.add('d-none');
+    }
+
+    async function startFlightScan(flightId, callsign, flightNumber) {
+        if (isRestrictedUser) return;
+        if (!sbClient) { alert('Koneksi Supabase belum siap.'); return; }
+        if (isScanning) { alert('Sesi scan sudah aktif.'); return; }
+
+        // Ambil nama petugas dari input
+        const petugasInput = document.getElementById(`petugas-${flightId}`);
+        const petugasNama = (petugasInput ? petugasInput.value : '').trim();
+        if (!petugasNama) { alert('Masukkan nama petugas terlebih dahulu.'); return; }
+
+        // Ambil data lengkap flight
+        try {
+            const { data, error } = await sbClient.from('daily_flights').select('*').eq('id', flightId).maybeSingle();
+            if (error || !data) { alert('Gagal memuat data penerbangan.'); return; }
+            sessionFlight = data;
+            localStorage.setItem('ams_scan_petugas', petugasNama);
+            saveScanSession();
+            // Ambil jumlah scan yang sudah ada untuk melanjutkan seq
+            try {
+                const { data: existing } = await sbClient.from('baggage_scans').select('seq').eq('flight_id', data.id).order('seq', { ascending: false }).limit(1);
+                scanSeqCounter = (existing && existing.length > 0) ? (existing[0].seq || 0) : 0;
+            } catch (_) { scanSeqCounter = 0; }
+
+            // Tampilkan view scan
+            document.getElementById('flightListView').classList.add('d-none');
+            const scanView = document.getElementById('scanView');
+            scanView.classList.remove('d-none');
+            document.getElementById('scanHeaderBadge').textContent = `${data.callsign || ''}${data.flight_number || ''}`;
+            document.getElementById('scanFlightDetail').innerHTML = `
+                <div><span class="badge bg-primary">${escapeHtml(data.callsign || '')} ${escapeHtml(data.flight_number || '')}</span></div>
+                <div class="mt-1">Rute: <strong>${escapeHtml(data.rute || '-')}</strong> &bull; Reg: <strong>${escapeHtml(data.reg || '-')}</strong> &bull; Tipe: ${escapeHtml(data.tipe_ac || '-')}</div>
+                <div>Petugas: ${escapeHtml(petugasNama)} &bull; Tanggal: ${escapeHtml(data.date || '-')}</div>
+            `;
+            resetScanUI();
+            isScanning = true;
+            const scanInput = document.getElementById('scanInput');
+            const submitBtn = document.getElementById('btnScanSubmit');
+            const statusBadge = document.getElementById('sessionStatusBadge');
+            const sessionText = document.getElementById('scanSessionText');
+            const pulse = document.getElementById('scanPulse');
+            if (scanInput) { scanInput.disabled = false; scanInput.value = ''; scanInput.focus(); }
+            if (submitBtn) submitBtn.disabled = false;
+            if (statusBadge) { statusBadge.textContent = 'Aktif'; statusBadge.style.background = '#dcfce7'; statusBadge.style.color = '#166534'; }
+            if (sessionText) sessionText.textContent = `Sesi aktif: ${data.callsign || ''}${data.flight_number || ''}`;
+            if (pulse) pulse.className = 'pulse-dot';
+            document.getElementById('statSession').textContent = `${data.callsign || ''}${data.flight_number || ''}`;
+            document.getElementById('statSessionSub').textContent = 'Aktif';
+            document.getElementById('statPetugas').textContent = petugasNama;
+            document.getElementById('statPetugasSub').textContent = data.date || '-';
+            startCamera();
+        } catch (err) {
+            console.error(err);
+            alert('Gagal memuat data penerbangan.');
+        }
+    }
+
+    function resetScanUI() {
+        isScanning = false;
+        lateMode = false;
+        lostMode = false;
+        flightCompleted = false;
+        scanSeqCounter = 0;
+        sessionScanIds = new Set();
+        const scanInput = document.getElementById('scanInput');
+        const submitBtn = document.getElementById('btnScanSubmit');
+        const statusBadge = document.getElementById('sessionStatusBadge');
+        const sessionText = document.getElementById('scanSessionText');
+        const pulse = document.getElementById('scanPulse');
+        if (scanInput) { scanInput.disabled = true; scanInput.value = ''; }
+        if (submitBtn) submitBtn.disabled = true;
+        if (statusBadge) { statusBadge.textContent = 'Tidak Aktif'; statusBadge.style.background = '#e2e8f0'; statusBadge.style.color = '#475569'; }
+        if (sessionText) sessionText.textContent = 'Sesi tidak aktif';
+        if (pulse) { pulse.className = 'pulse-dot idle'; }
+        updateStatsEmpty();
+        renderScanLog();
+        document.getElementById('finalReportCard').classList.add('d-none');
+        clearFeedback('');
+    }
+
+    function updateStatsEmpty() {
+        document.getElementById('statFirst').textContent = '-';
+        document.getElementById('statFirstSub').textContent = 'Belum ada scan';
+        document.getElementById('statCount').textContent = '0';
+        document.getElementById('statCountSub').textContent = 'Uniq baggage';
+        document.getElementById('statLast').textContent = '-';
+        document.getElementById('statLastSub').textContent = 'Belum ada scan';
+        document.getElementById('statLastActivity').textContent = '-';
+        document.getElementById('statLastActivitySub').textContent = 'Belum ada aktivitas';
+        document.getElementById('statPetugas').textContent = '-';
+        document.getElementById('statPetugasSub').textContent = '-';
+        document.getElementById('statSession').textContent = '-';
+        document.getElementById('statSessionSub').textContent = 'Tidak aktif';
+    }
+
+    async function startCamera() {
+        const container = document.getElementById('cameraContainer');
+        if (!container) return;
+        container.style.display = 'block';
+        try {
+            qrScanner = new Html5Qrcode('cameraContainer');
+            await qrScanner.start(
+                { facingMode: "environment" },
+                {
+                    fps: 12,
+                    qrbox: { width: 420, height: 420 },
+                    formatsToSupport: [
+                        Html5QrcodeSupportedFormats.QR_CODE,
+                        Html5QrcodeSupportedFormats.CODE_128,
+                        Html5QrcodeSupportedFormats.CODE_39,
+                        Html5QrcodeSupportedFormats.EAN_13,
+                        Html5QrcodeSupportedFormats.EAN_8,
+                        Html5QrcodeSupportedFormats.UPC_A,
+                        Html5QrcodeSupportedFormats.UPC_E,
+                        Html5QrcodeSupportedFormats.ITF,
+                        Html5QrcodeSupportedFormats.CODABAR
+                    ]
+                },
+                (decodedText) => {
+                    const input = document.getElementById('scanInput');
+                    if (input && !input.disabled) {
+                        input.value = decodedText;
+                        submitScan();
+                    }
+                },
+                (errorMessage) => {}
+            );
+        } catch (err) {
+            console.error('Gagal memulai kamera:', err);
+            clearFeedback(`<span class="text-danger">Kamera tidak tersedia: ${escapeHtml(err.message)}</span>`);
+            container.style.display = 'none';
+        }
+    }
+
+    function stopCamera() {
+        if (qrScanner) {
+            try { qrScanner.stop().catch(() => {}); } catch (_) {}
+            try { qrScanner.clear().catch(() => {}); } catch (_) {}
+            qrScanner = null;
+        }
+        const container = document.getElementById('cameraContainer');
+        if (container) container.style.display = 'none';
+    }
+
+    function clearFeedback(msg) {
+        const el = document.getElementById('scanFeedback');
+        if (el) { el.textContent = msg || ''; }
+    }
+
+    async function submitScan() {
+        if (isRestrictedUser) return;
+        if (!isScanning || !sessionFlight) { alert('Mulai sesi scan terlebih dahulu.'); return; }
+        const input = document.getElementById('scanInput');
+        const barcode = (input.value || '').trim().toUpperCase();
+        if (!barcode) { input.focus(); return; }
+        // In lost mode, allow duplicates (lost and found)
+        if (!lostMode) {
+            if (sessionScanIds.has(barcode) || sessionScanIds.has('tag:' + barcode)) {
+                clearFeedback('Barcode duplikat: ' + barcode + ' (sudah tercatat).');
+                input.value = '';
+                input.focus();
+                return;
+            }
+        }
+        const operator = localStorage.getItem('ams_scan_petugas') || localStorage.getItem('ams_user_name') || 'User';
+        const nowIso = nowStamp();
+        scanSeqCounter++;
+        const seq = scanSeqCounter;
+        const isFirst = (seq === 1);
+        const scanStatus = lateMode ? 'late' : (lostMode ? 'lost' : 'normal');
+        const scanIsLast = lostMode ? true : false;
+        try {
+            const { data, error } = await sbClient.from('baggage_scans').insert([{
+                flight_id: sessionFlight.id,
+                flight_label: `${sessionFlight.callsign || ''}${sessionFlight.flight_number || ''}`.trim(),
+                barcode_tag: barcode,
+                scanned_at: nowIso,
+                operator: operator,
+                seq: seq,
+                is_first: isFirst,
+                is_last: scanIsLast,
+                status: scanStatus,
+                flight_date: sessionFlight.date || currentDateStr()
+            }]).select();
+            if (error) throw error;
+            if (data && data.length > 0) {
+                const newId = data[0].id;
+                sessionScanIds.add(newId);
+                sessionScanIds.add(barcode);
+                sessionScanIds.add('tag:' + barcode);
+            }
+            // In late mode, don't change is_last (keep existing last as is_last)
+            if (!lateMode) {
+                await updateScanFlags(sessionFlight.id, barcode);
+            }
+            clearFeedback(`<span class="text-success"><i class="bi bi-check-circle-fill me-1"></i>Tercatat: ${escapeHtml(barcode)} (seq ${seq}) [${scanStatus}]</span>`);
+            input.value = '';
+            input.focus();
+            await refreshStatsAndLog();
+        } catch (err) {
+            console.error('Gagal simpan scan:', err);
+            clearFeedback(`<span class="text-danger">Gagal simpan: ${escapeHtml(err.message)}</span>`);
+        }
+    }
+
+    async function updateScanFlags(flightId, currentBarcode) {
+        // In late mode, keep existing last baggage as is_last
+        if (lateMode) return;
+        const { data: rows } = await sbClient.from('baggage_scans')
+            .select('id, barcode_tag')
+            .eq('flight_id', flightId)
+            .order('scanned_at', { ascending: true })
+            .order('seq', { ascending: true });
+        if (!rows || rows.length === 0) return;
+        const ids = rows.map(r => r.id);
+        if (ids.length > 0) {
+            await sbClient.from('baggage_scans').update({ is_last: false }).in('id', ids);
+        }
+        const last = rows[rows.length - 1];
+        await sbClient.from('baggage_scans').update({ is_last: true }).eq('id', last.id);
+    }
+
+    async function refreshStatsAndLog() {
+        if (!sessionFlight) { updateStatsEmpty(); renderScanLog(); return; }
+        try {
+            const { data: rows } = await sbClient.from('baggage_scans')
+                .select('id, barcode_tag, scanned_at, operator, seq, is_first, is_last')
+                .eq('flight_id', sessionFlight.id)
+                .order('scanned_at', { ascending: true })
+                .order('seq', { ascending: true });
+            const list = rows || [];
+            document.getElementById('statCount').textContent = list.length;
+            document.getElementById('statCountSub').textContent = 'Uniq baggage';
+            if (list.length > 0) {
+                const first = list[0];
+                const last = list.find(r => r.is_last) || list[list.length - 1];
+                document.getElementById('statFirst').textContent = first.barcode_tag || '-';
+                document.getElementById('statFirstSub').textContent = fmtTime(first.scanned_at);
+                document.getElementById('statLast').textContent = last.barcode_tag || '-';
+                document.getElementById('statLastSub').textContent = fmtTime(last.scanned_at);
+                document.getElementById('statLastActivity').textContent = fmtTime(list[list.length - 1].scanned_at);
+                document.getElementById('statLastActivitySub').textContent = 'Petugas: ' + (list[list.length - 1].operator || '-');
+                document.getElementById('statPetugas').textContent = localStorage.getItem('ams_scan_petugas') || localStorage.getItem('ams_user_name') || '-';
+                document.getElementById('statPetugasSub').textContent = sessionFlight.date || '-';
+                document.getElementById('statSession').textContent = `${sessionFlight.callsign || ''}${sessionFlight.flight_number || ''}`;
+                document.getElementById('statSessionSub').textContent = 'Aktif';
+            } else {
+                updateStatsEmpty();
+            }
+            renderScanLog();
+        } catch (err) {
+            console.error('Gagal refresh stat:', err);
+        }
+    }
+
+    function renderScanLog() {
+        const tbody = document.getElementById('scanLogBody');
+        if (!sessionFlight) {
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Mulai sesi scan untuk melihat log.</td></tr>';
+            return;
+        }
+        sbClient.from('baggage_scans')
+            .select('id, barcode_tag, scanned_at, operator, seq, is_first, is_last, status')
+            .eq('flight_id', sessionFlight.id)
+            .order('scanned_at', { ascending: true })
+            .order('seq', { ascending: true })
+            .then(({ data, error }) => {
+                if (error) { tbody.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-4">Gagal memuat log: ' + escapeHtml(error.message) + '</td></tr>'; return; }
+                const rows = data || [];
+                if (rows.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Belum ada scan untuk penerbangan ini.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = rows.map((r, i) => {
+                    let statusBadge = '';
+                    if (r.status === 'lost') statusBadge = '<span class="badge badge-lost">Lost & Found</span>';
+                    else if (r.status === 'late') statusBadge = '<span class="badge badge-late">Late Baggage</span>';
+                    else if (r.is_first && r.is_last) statusBadge = '<span class="badge bg-info text-dark">First & Last</span>';
+                    else if (r.is_first) statusBadge = '<span class="badge badge-first">First Baggage</span>';
+                    else if (r.is_last) statusBadge = '<span class="badge badge-last">Last Baggage</span>';
+                    else statusBadge = '<span class="badge bg-light text-secondary border">Normal</span>';
+                    const cls = (r.is_first ? ' scan-log-item first' : '') + (r.is_last ? ' scan-log-item last' : '') + (r.status === 'lost' ? ' scan-log-item lost' : '') + (r.status === 'late' ? ' scan-log-item late' : '');
+                    return `<tr class="${cls}">
+                        <td>${i + 1}</td>
+                        <td class="fw-bold text-uppercase">${escapeHtml(r.barcode_tag || '-')}</td>
+                        <td>${fmtTime(r.scanned_at)}</td>
+                        <td>${escapeHtml(r.operator || '-')}</td>
+                        <td>${statusBadge}</td>
+                    </tr>`;
+                }).join('');
+            })
+            .catch(err => {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-4">Gagal memuat log: ' + escapeHtml(err.message) + '</td></tr>';
+            });
+    }
+
+    async function refreshScanLog() {
+        if (!sessionFlight) { renderScanLog(); return; }
+        await refreshStatsAndLog();
+    }
+
+    async function completeFlight() {
+        if (isRestrictedUser) return;
+        if (!isScanning || !sessionFlight) { alert('Mulai sesi scan terlebih dahulu.'); return; }
+        if (!confirm('Selesaikan penerbangan dan simpan data final?')) return;
+        try {
+            const { data: rows } = await sbClient.from('baggage_scans')
+                .select('id, barcode_tag, scanned_at, operator, seq, is_first, is_last')
+                .eq('flight_id', sessionFlight.id)
+                .order('scanned_at', { ascending: true })
+                .order('seq', { ascending: true });
+            const list = rows || [];
+            const total = list.length;
+            const first = list[0] || null;
+            const last = list[list.length - 1] || null;
+            const startedAt = first ? first.scanned_at : null;
+            const finishedAt = last ? last.scanned_at : new Date().toISOString();
+            let durationMin = null;
+            if (startedAt && finishedAt) {
+                const ms = new Date(finishedAt) - new Date(startedAt);
+                durationMin = Math.max(0, Math.round(ms / 60000));
+            }
+            if (last) {
+                const { data: all } = await sbClient.from('baggage_scans').select('id').eq('flight_id', sessionFlight.id);
+                if (all && all.length > 0) {
+                    await sbClient.from('baggage_scans').update({ is_last: false }).in('id', all.map(r => r.id));
+                    await sbClient.from('baggage_scans').update({ is_last: true }).eq('id', last.id);
+                }
+            }
+            try {
+                const { data: rec } = await sbClient.from('daily_records').select('id').eq('date', sessionFlight.date).maybeSingle();
+                if (rec && rec.id) {
+                    await sbClient.from('daily_records').update({ total_baggage: total }).eq('id', rec.id).catch(() => {});
+                }
+            } catch (_) {}
+            renderFinalReport({
+                flight: sessionFlight,
+                total,
+                first,
+                last,
+                durationMin,
+                startedAt,
+                finishedAt,
+                rows: list,
+                operator: localStorage.getItem('ams_scan_petugas') || localStorage.getItem('ams_user_name') || 'User'
+            });
+            flightCompleted = true;
+            lateMode = false;
+            lostMode = false;
+            isScanning = false;
+            scanSeqCounter = 0;
+            // Tandai kartu penerbangan sebagai post-complete
+            try { localStorage.setItem(`ams_postcomplete_${sessionFlight.id}`, '1'); } catch (_) {}
+            // Update kartu di daftar penerbangan (sembunyikan Mulai Scan, tampilkan Late/Lost/Complete)
+            try {
+                const btnMulai = document.getElementById(`btnMulaiScan-${sessionFlight.id}`);
+                const btnGroup = document.getElementById(`postCompleteBtns-${sessionFlight.id}`);
+                const badgeComplete = document.getElementById(`completeBadge-${sessionFlight.id}`);
+                if (btnMulai) btnMulai.classList.add('d-none');
+                if (btnGroup) btnGroup.classList.remove('d-none');
+                if (badgeComplete) badgeComplete.classList.add('d-none');
+            } catch (_) {}
+            const scanInput = document.getElementById('scanInput');
+            const submitBtn = document.getElementById('btnScanSubmit');
+            const statusBadge = document.getElementById('sessionStatusBadge');
+            const sessionText = document.getElementById('scanSessionText');
+            const pulse = document.getElementById('scanPulse');
+            scanInput.disabled = true; submitBtn.disabled = true;
+            statusBadge.textContent = 'Selesai - Pilih Tindakan';
+            statusBadge.style.background = '#f59e0b';
+            statusBadge.style.color = '#fff';
+            sessionText.textContent = `Selesai: ${sessionFlight.callsign || ''}${sessionFlight.flight_number || ''}`;
+            pulse.className = 'pulse-dot idle';
+            document.getElementById('statSession').textContent = `${sessionFlight.callsign || ''}${sessionFlight.flight_number || ''}`;
+            document.getElementById('statSessionSub').textContent = 'Selesai';
+            stopCamera();
+        } catch (err) {
+            console.error('Gagal complete flight:', err);
+            alert('Gagal menyelesaikan penerbangan: ' + err.message);
+        }
+    }
+
+    // Reset dari mode scan kembali ke post-complete (tombol Late/Lost/Complete muncul)
+    function resetToPostComplete() {
+        lateMode = false;
+        lostMode = false;
+        isScanning = false;
+        stopCamera();
+        const scanInput = document.getElementById('scanInput');
+        const submitBtn = document.getElementById('btnScanSubmit');
+        const statusBadge = document.getElementById('sessionStatusBadge');
+        const sessionText = document.getElementById('scanSessionText');
+        const pulse = document.getElementById('scanPulse');
+        if (scanInput) { scanInput.disabled = true; scanInput.value = ''; }
+        if (submitBtn) submitBtn.disabled = true;
+        if (statusBadge) { statusBadge.textContent = 'Selesai - Pilih Tindakan'; statusBadge.style.background = '#f59e0b'; statusBadge.style.color = '#fff'; }
+        if (sessionText) sessionText.textContent = `Selesai: ${sessionFlight.callsign || ''}${sessionFlight.flight_number || ''}`;
+        if (pulse) pulse.className = 'pulse-dot idle';
+        document.getElementById('btnDataComplete').classList.add('d-none');
+        document.getElementById('btnLateBaggage')?.classList.remove('d-none');
+        document.getElementById('btnLostBaggage')?.classList.remove('d-none');
+        document.getElementById('btnCompleteBaggage')?.classList.remove('d-none');
+        document.getElementById('statSessionSub').textContent = 'Selesai';
+    }
+
+    // Mode Late Baggage: kembali scan, is_last tidak berubah
+    function btnLateBaggage() {
+        if (!sessionFlight) return;
+        lateMode = true;
+        lostMode = false;
+        isScanning = true;
+        document.getElementById('btnDataComplete').classList.remove('d-none');
+        document.getElementById('btnLateBaggage')?.classList.add('d-none');
+        document.getElementById('btnLostBaggage')?.classList.add('d-none');
+        document.getElementById('btnCompleteBaggage')?.classList.add('d-none');
+        const scanInput = document.getElementById('scanInput');
+        const submitBtn = document.getElementById('btnScanSubmit');
+        const statusBadge = document.getElementById('sessionStatusBadge');
+        const sessionText = document.getElementById('scanSessionText');
+        const pulse = document.getElementById('scanPulse');
+        if (scanInput) { scanInput.disabled = false; scanInput.value = ''; scanInput.focus(); }
+        if (submitBtn) submitBtn.disabled = false;
+        if (statusBadge) { statusBadge.textContent = 'Late Baggage - Aktif'; statusBadge.style.background = '#f59e0b'; statusBadge.style.color = '#fff'; }
+        if (sessionText) sessionText.textContent = `Mode Late: ${sessionFlight.callsign || ''}${sessionFlight.flight_number || ''}`;
+        if (pulse) pulse.className = 'pulse-dot';
+        document.getElementById('statSessionSub').textContent = 'Late Mode';
+        startCamera();
+    }
+
+    // Mode Lost Baggage: kembali scan, duplicate diizinkan, jadi last dengan status lost
+    function btnLostBaggage() {
+        if (!sessionFlight) return;
+        lostMode = true;
+        lateMode = false;
+        isScanning = true;
+        document.getElementById('btnDataComplete').classList.remove('d-none');
+        document.getElementById('btnLateBaggage')?.classList.add('d-none');
+        document.getElementById('btnLostBaggage')?.classList.add('d-none');
+        document.getElementById('btnCompleteBaggage')?.classList.add('d-none');
+        const scanInput = document.getElementById('scanInput');
+        const submitBtn = document.getElementById('btnScanSubmit');
+        const statusBadge = document.getElementById('sessionStatusBadge');
+        const sessionText = document.getElementById('scanSessionText');
+        const pulse = document.getElementById('scanPulse');
+        if (scanInput) { scanInput.disabled = false; scanInput.value = ''; scanInput.focus(); }
+        if (submitBtn) submitBtn.disabled = false;
+        if (statusBadge) { statusBadge.textContent = 'Lost Baggage - Aktif'; statusBadge.style.background = '#dc2626'; statusBadge.style.color = '#fff'; }
+        if (sessionText) sessionText.textContent = `Mode Lost: ${sessionFlight.callsign || ''}${sessionFlight.flight_number || ''}`;
+        if (pulse) pulse.className = 'pulse-dot';
+        document.getElementById('statSessionSub').textContent = 'Lost Mode';
+        startCamera();
+    }
+
+    // Complete Baggage akhir: semua tombol hilang, card berubah jadi Complete
+    function btnCompleteBaggage() {
+        if (!sessionFlight) return;
+        flightCompleted = true;
+        lateMode = false;
+        lostMode = false;
+        isScanning = false;
+        stopCamera();
+        const scanInput = document.getElementById('scanInput');
+        const submitBtn = document.getElementById('btnScanSubmit');
+        const statusBadge = document.getElementById('sessionStatusBadge');
+        const sessionText = document.getElementById('scanSessionText');
+        const pulse = document.getElementById('scanPulse');
+        if (scanInput) { scanInput.disabled = true; scanInput.value = ''; }
+        if (submitBtn) submitBtn.disabled = true;
+        if (statusBadge) { statusBadge.textContent = 'COMPLETE'; statusBadge.style.background = '#16a34a'; statusBadge.style.color = '#fff'; }
+        if (sessionText) sessionText.textContent = `Penerbangan Selesai: ${sessionFlight.callsign || ''}${sessionFlight.flight_number || ''}`;
+        if (pulse) pulse.className = 'pulse-dot idle';
+        // Sembunyikan semua aksi
+        document.getElementById('btnDataComplete').classList.add('d-none');
+        document.getElementById('btnLateBaggage')?.classList.add('d-none');
+        document.getElementById('btnLostBaggage')?.classList.add('d-none');
+        document.getElementById('btnCompleteBaggage')?.classList.add('d-none');
+        document.getElementById('statSession').textContent = `${sessionFlight.callsign || ''}${sessionFlight.flight_number || ''}`;
+        document.getElementById('statSessionSub').textContent = 'Complete';
+        // Tandai kartu penerbangan di daftar sebagai complete
+        try {
+            localStorage.setItem(`ams_complete_${sessionFlight.id}`, '1');
+            localStorage.removeItem(`ams_postcomplete_${sessionFlight.id}`);
+            const btnMulai = document.getElementById(`btnMulaiScan-${sessionFlight.id}`);
+            const btnGroup = document.getElementById(`postCompleteBtns-${sessionFlight.id}`);
+            const badgeComplete = document.getElementById(`completeBadge-${sessionFlight.id}`);
+            if (btnMulai) btnMulai.classList.add('d-none');
+            if (btnGroup) btnGroup.classList.add('d-none');
+            if (badgeComplete) badgeComplete.classList.remove('d-none');
+        } catch (_) {}
+    }
+
+    // Tombol Late Baggage pada kartu: buka scan view dan aktifkan mode Late
+    async function cardLateBaggage(flightId) {
+        if (isRestrictedUser) return;
+        const petugasInput = document.getElementById(`petugas-${flightId}`);
+        const petugasNama = (petugasInput ? petugasInput.value : '').trim();
+        if (!petugasNama) { alert('Masukkan nama petugas terlebih dahulu.'); return; }
+        try {
+            const { data, error } = await sbClient.from('daily_flights').select('*').eq('id', flightId).maybeSingle();
+            if (error || !data) { alert('Gagal memuat data penerbangan.'); return; }
+            sessionFlight = data;
+            localStorage.setItem('ams_scan_petugas', petugasNama);
+            saveScanSession();
+            try {
+                const { data: existing } = await sbClient.from('baggage_scans').select('seq').eq('flight_id', data.id).order('seq', { ascending: false }).limit(1);
+                scanSeqCounter = (existing && existing.length > 0) ? (existing[0].seq || 0) : 0;
+            } catch (_) { scanSeqCounter = 0; }
+            document.getElementById('flightListView').classList.add('d-none');
+            const scanView = document.getElementById('scanView');
+            scanView.classList.remove('d-none');
+            document.getElementById('scanHeaderBadge').textContent = `${data.callsign || ''}${data.flight_number || ''}`;
+            document.getElementById('scanFlightDetail').innerHTML = `
+                <div><span class="badge bg-primary">${escapeHtml(data.callsign || '')} ${escapeHtml(data.flight_number || '')}</span></div>
+                <div class="mt-1">Rute: <strong>${escapeHtml(data.rute || '-')}</strong> &bull; Reg: <strong>${escapeHtml(data.reg || '-')}</strong> &bull; Tipe: ${escapeHtml(data.tipe_ac || '-')}</div>
+                <div>Petugas: ${escapeHtml(petugasNama)} &bull; Tanggal: ${escapeHtml(data.date || '-')}</div>
+            `;
+            resetScanUI();
+            // Aktifkan mode Late langsung
+            lateMode = true; lostMode = false; isScanning = true; flightCompleted = false;
+            document.getElementById('btnDataComplete').classList.remove('d-none');
+            document.getElementById('btnLateBaggage')?.classList.add('d-none');
+            document.getElementById('btnLostBaggage')?.classList.add('d-none');
+            document.getElementById('btnCompleteBaggage')?.classList.add('d-none');
+            const scanInput = document.getElementById('scanInput');
+            const submitBtn = document.getElementById('btnScanSubmit');
+            const statusBadge = document.getElementById('sessionStatusBadge');
+            const sessionText = document.getElementById('scanSessionText');
+            const pulse = document.getElementById('scanPulse');
+            if (scanInput) { scanInput.disabled = false; scanInput.value = ''; scanInput.focus(); }
+            if (submitBtn) submitBtn.disabled = false;
+            if (statusBadge) { statusBadge.textContent = 'Late Baggage - Aktif'; statusBadge.style.background = '#f59e0b'; statusBadge.style.color = '#fff'; }
+            if (sessionText) sessionText.textContent = `Mode Late: ${data.callsign || ''}${data.flight_number || ''}`;
+            if (pulse) pulse.className = 'pulse-dot';
+            document.getElementById('statSession').textContent = `${data.callsign || ''}${data.flight_number || ''}`;
+            document.getElementById('statSessionSub').textContent = 'Late Mode';
+            document.getElementById('statPetugas').textContent = petugasNama;
+            document.getElementById('statPetugasSub').textContent = data.date || '-';
+            startCamera();
+            refreshStatsAndLog();
+        } catch (err) { console.error(err); alert('Gagal memuat data penerbangan.'); }
+    }
+
+    // Tombol Lost Baggage pada kartu
+    async function cardLostBaggage(flightId) {
+        if (isRestrictedUser) return;
+        const petugasInput = document.getElementById(`petugas-${flightId}`);
+        const petugasNama = (petugasInput ? petugasInput.value : '').trim();
+        if (!petugasNama) { alert('Masukkan nama petugas terlebih dahulu.'); return; }
+        try {
+            const { data, error } = await sbClient.from('daily_flights').select('*').eq('id', flightId).maybeSingle();
+            if (error || !data) { alert('Gagal memuat data penerbangan.'); return; }
+            sessionFlight = data;
+            localStorage.setItem('ams_scan_petugas', petugasNama);
+            saveScanSession();
+            try {
+                const { data: existing } = await sbClient.from('baggage_scans').select('seq').eq('flight_id', data.id).order('seq', { ascending: false }).limit(1);
+                scanSeqCounter = (existing && existing.length > 0) ? (existing[0].seq || 0) : 0;
+            } catch (_) { scanSeqCounter = 0; }
+            document.getElementById('flightListView').classList.add('d-none');
+            const scanView = document.getElementById('scanView');
+            scanView.classList.remove('d-none');
+            document.getElementById('scanHeaderBadge').textContent = `${data.callsign || ''}${data.flight_number || ''}`;
+            document.getElementById('scanFlightDetail').innerHTML = `
+                <div><span class="badge bg-primary">${escapeHtml(data.callsign || '')} ${escapeHtml(data.flight_number || '')}</span></div>
+                <div class="mt-1">Rute: <strong>${escapeHtml(data.rute || '-')}</strong> &bull; Reg: <strong>${escapeHtml(data.reg || '-')}</strong> &bull; Tipe: ${escapeHtml(data.tipe_ac || '-')}</div>
+                <div>Petugas: ${escapeHtml(petugasNama)} &bull; Tanggal: ${escapeHtml(data.date || '-')}</div>
+            `;
+            resetScanUI();
+            lostMode = true; lateMode = false; isScanning = true; flightCompleted = false;
+            document.getElementById('btnDataComplete').classList.remove('d-none');
+            document.getElementById('btnLateBaggage')?.classList.add('d-none');
+            document.getElementById('btnLostBaggage')?.classList.add('d-none');
+            document.getElementById('btnCompleteBaggage')?.classList.add('d-none');
+            const scanInput = document.getElementById('scanInput');
+            const submitBtn = document.getElementById('btnScanSubmit');
+            const statusBadge = document.getElementById('sessionStatusBadge');
+            const sessionText = document.getElementById('scanSessionText');
+            const pulse = document.getElementById('scanPulse');
+            if (scanInput) { scanInput.disabled = false; scanInput.value = ''; scanInput.focus(); }
+            if (submitBtn) submitBtn.disabled = false;
+            if (statusBadge) { statusBadge.textContent = 'Lost Baggage - Aktif'; statusBadge.style.background = '#dc2626'; statusBadge.style.color = '#fff'; }
+            if (sessionText) sessionText.textContent = `Mode Lost: ${data.callsign || ''}${data.flight_number || ''}`;
+            if (pulse) pulse.className = 'pulse-dot';
+            document.getElementById('statSession').textContent = `${data.callsign || ''}${data.flight_number || ''}`;
+            document.getElementById('statSessionSub').textContent = 'Lost Mode';
+            document.getElementById('statPetugas').textContent = petugasNama;
+            document.getElementById('statPetugasSub').textContent = data.date || '-';
+            startCamera();
+            refreshStatsAndLog();
+        } catch (err) { console.error(err); alert('Gagal memuat data penerbangan.'); }
+    }
+
+    // Tombol Complete Baggage pada kartu: tandai complete
+    function cardCompleteBaggage(flightId) {
+        try {
+            localStorage.setItem(`ams_complete_${flightId}`, '1');
+            localStorage.removeItem(`ams_postcomplete_${flightId}`);
+            const btnMulai = document.getElementById(`btnMulaiScan-${flightId}`);
+            const btnGroup = document.getElementById(`postCompleteBtns-${flightId}`);
+            const badgeComplete = document.getElementById(`completeBadge-${flightId}`);
+            if (btnMulai) btnMulai.classList.add('d-none');
+            if (btnGroup) btnGroup.classList.add('d-none');
+            if (badgeComplete) badgeComplete.classList.remove('d-none');
+        } catch (_) {}
+    }
+
+    function renderFinalReport(data) {
+        const card = document.getElementById('finalReportCard');
+        const body = document.getElementById('finalReportBody');
+        if (!card || !body) return;
+        const f = data.flight;
+        const rows = data.rows || [];
+        body.innerHTML = `
+            <div class="col-12 col-md-6 col-xl-3"><div class="stat-tile"><div class="label">Penerbangan</div><div class="value" style="font-size:1.2rem;">${escapeHtml(f.callsign || '')}${escapeHtml(f.flight_number || '')}</div><div class="sub">${escapeHtml(f.rute || '-')} · ${escapeHtml(f.reg || '-')}</div></div></div>
+            <div class="col-12 col-md-6 col-xl-3"><div class="stat-tile"><div class="label">Total Baggage (scan)</div><div class="value">${data.total}</div><div class="sub">Uniq tag</div></div></div>
+            <div class="col-12 col-md-6 col-xl-3"><div class="stat-tile"><div class="label">First Baggage</div><div class="value" style="font-size:1.1rem;">${data.first ? escapeHtml(data.first.barcode_tag || '-') : '-'}</div><div class="sub">${data.first ? fmtDateTime(data.first.scanned_at) : '-'}</div></div></div>
+            <div class="col-12 col-md-6 col-xl-3"><div class="stat-tile"><div class="label">Last Baggage</div><div class="value" style="font-size:1.1rem;">${data.last ? escapeHtml(data.last.barcode_tag || '-') : '-'}</div><div class="sub">${data.last ? fmtDateTime(data.last.scanned_at) : '-'}</div></div></div>
+            <div class="col-12 col-md-6 col-xl-3"><div class="stat-tile"><div class="label">Durasi</div><div class="value">${data.durationMin !== null ? data.durationMin + ' menit' : '-'}</div><div class="sub">${data.startedAt ? fmtDateTime(data.startedAt) : '-'} → ${data.finishedAt ? fmtDateTime(data.finishedAt) : '-'}</div></div></div>
+            <div class="col-12 col-md-6 col-xl-3"><div class="stat-tile"><div class="label">Petugas</div><div class="value" style="font-size:1.1rem;">${escapeHtml(data.operator || '-')}</div><div class="sub">Tanggal: ${escapeHtml(f.date || '-')}</div></div></div>
+        `;
+        card.classList.remove('d-none');
+        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function hideFinalReport() {
+        document.getElementById('finalReportCard').classList.add('d-none');
+    }
+
+    // ===== EVENT HANDLER =====
+    document.addEventListener('DOMContentLoaded', () => {
+        const dateInput = document.getElementById('bgFilterDate');
+        if (dateInput) dateInput.value = currentDateStr();
+        applyTheme(localStorage.getItem('ams_theme') || 'light');
+        applySidebarState();
+        initUserProfile();
+        loadRequests();
+        startNotifRealtime();
+        loadFlightCards();
+        restoreScanSession();
+
+        const scanInput = document.getElementById('scanInput');
+        if (scanInput) {
+            scanInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    submitScan();
+                } else if (e.key === 'F2') {
+                    e.preventDefault();
+                    scanInput.select();
+                }
+            });
+            scanInput.addEventListener('focus', () => { if (isScanning) scanInput.select(); });
+        }
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'F2' && isScanning) {
+                e.preventDefault();
+                const input = document.getElementById('scanInput');
+                if (input) { input.value = ''; input.focus(); }
+            }
+        });
+        setInterval(() => {
+            if (isScanning && sessionFlight) {
+                refreshStatsAndLog();
+            }
+        }, 15000);
+    });
+</script>
+<nav class="bottom-nav">
+  <a href="dashboard.html" class="bottom-nav-item"><i class="bi bi-pie-chart-fill"></i><span>Dashboard</span></a>
+  <a href="ams.html" class="bottom-nav-item"><i class="bi bi-grid-1x2"></i><span>Apron</span></a>
+  <a href="database.html" class="bottom-nav-item"><i class="bi bi-database"></i><span>Data</span></a>
+  <a href="parking.html" class="bottom-nav-item"><i class="bi bi-p-circle-fill"></i><span>Parking</span></a>
+  <a href="baggage.html" class="bottom-nav-item active"><i class="bi bi-tag-fill"></i><span>Baggage</span></a>
+  <a href="traffic.html" class="bottom-nav-item"><i class="bi bi-graph-up-arrow"></i><span>Traffic</span></a>
+  <a href="download.html" class="bottom-nav-item"><i class="bi bi-cloud-arrow-down-fill"></i><span>Download</span></a>
+  <a href="#" class="bottom-nav-item text-danger" onclick="logout(); return false;"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a>
+</nav>
+</body>
+</html>
